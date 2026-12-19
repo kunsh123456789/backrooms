@@ -91,4 +91,4 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color:
   .menu .title { font-size: 40px; }
   .menu .item, .pause .item { font-size: 22px; }
 }
-.error-box { position: absolute; left: 4vw; right: 4vw; bottom: 3vh; padding: 10px 14px; background: rgba(60, 0, 0, 0.85); border: 1px solid rgba(255, 120, 120, 0.6); color: #ffd9d0; font-size: 16px; letter-spacing: 0.06em; text-transform: none; display: none; z-index: 10; }
+.error-box { white-space: pre-wrap; position: absolute; left: 4vw; right: 4vw; bottom: 3vh; padding: 10px 14px; background: rgba(60, 0, 0, 0.85); border: 1px solid rgba(255, 120, 120, 0.6); color: #ffd9d0; font-size: 16px; letter-spacing: 0.06em; text-transform: none; display: none; z-index: 10; }

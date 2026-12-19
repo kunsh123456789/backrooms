@@ -40,6 +40,18 @@ export class AudioEngine {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
     }
+    if (this.failed) return;
+    try {
+      this._init();
+    } catch (e) {
+      // leave the engine switched off rather than half-built
+      this.failed = true;
+      this.ready = false;
+      throw e;
+    }
+  }
+
+  _init() {
     this.startContext();
     const ctx = this.ctx;
     this.master = ctx.createGain();
@@ -273,7 +285,7 @@ export class AudioEngine {
 
   // ---------- reverb ----------
   setReverbProfile({ small = 0.5, medium = 1.6, large = 4.5, damp = 6000, dampEnd = 1200, metallic = 0, wet = 1 } = {}) {
-    if (!this.ctx) return;
+    if (!this.ready) return;
     const sizes = [small, medium, large];
     this.revWet = wet;
     for (let i = 0; i < 3; i++) {
@@ -288,7 +300,7 @@ export class AudioEngine {
   /** Cross-fade reverb by the mean free distance around the listener. */
   setRoomSize(m) {
     this.roomSize = m;
-    if (!this.ctx) return;
+    if (!this.ready) return;
     const s = clamp(1 - (m - 3) / 4, 0, 1);
     const l = clamp((m - 9) / 10, 0, 1);
     const md = clamp(1 - s - l, 0, 1);

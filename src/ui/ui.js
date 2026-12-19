@@ -103,12 +103,22 @@ export class UI {
     if (this.loadingEl) this.loadingEl.style.display = 'none';
   }
   /** Errors are shown on screen, never a silent black screen. */
-  showError(text) {
+  showError(text, err) {
     if (!this.errorEl) {
       this.errorEl = el('div', 'error-box osd');
       this.root.appendChild(this.errorEl);
+      this.errors = [];
     }
-    this.errorEl.textContent = 'TAPE ERROR · ' + text;
+    // keep the FIRST errors: later ones are usually knock-on effects of the first
+    let where = '';
+    if (err && err.stack) {
+      const m = err.stack.split('\n').slice(1, 3).map((l) => l.trim().replace(/^at /, '').replace(/\(?(https?|blob):[^)]*\/([^/)]+)\)?/, '($2)')).join(' ← ');
+      where = m ? ' [' + m + ']' : '';
+    }
+    const line = text + where;
+    if (this.errors.includes(line) || this.errors.length >= 3) return;
+    this.errors.push(line);
+    this.errorEl.textContent = this.errors.map((e) => 'TAPE ERROR · ' + e).join('\n');
     this.errorEl.style.display = 'block';
   }
 

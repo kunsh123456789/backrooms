@@ -83,7 +83,7 @@ export class Game {
   }
 
   start() {
-    window.addEventListener('error', (e) => this.ui.showError('Something broke: ' + (e.message || e.error)));
+    window.addEventListener('error', (e) => this.ui.showError('Something broke: ' + (e.message || e.error), e.error));
     window.addEventListener('unhandledrejection', (e) => console.warn('unhandled', e.reason));
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -100,7 +100,7 @@ export class Game {
     try {
       this.audio.startContext();
     } catch (e) {
-      this.ui.showError('Audio could not start: ' + e.message);
+      this.ui.showError('Audio could not start: ' + e.message, e);
     }
     // let the loading text paint before the heavy setup work
     setTimeout(() => {
@@ -109,13 +109,13 @@ export class Game {
         this.audio.setVolume(this.settings.get('volume'));
       } catch (e) {
         console.error(e);
-        this.ui.showError('Audio setup failed (the game will run silent): ' + e.message);
+        this.ui.showError('Audio setup failed (the game will run silent): ' + e.message, e);
       }
       try {
         this.goMenu();
       } catch (e) {
         console.error(e);
-        this.ui.showError('The tape would not load: ' + e.message);
+        this.ui.showError('The tape would not load: ' + e.message, e);
       }
       this.ui.hideLoading();
     }, 60);
@@ -488,7 +488,7 @@ export class Game {
     } catch (e) {
       console.error(e);
       this._frameErrors = (this._frameErrors || 0) + 1;
-      if (this._frameErrors === 1 || this._frameErrors % 300 === 0) this.ui.showError('Something broke: ' + e.message);
+      if (this._frameErrors === 1) this.ui.showError('Something broke: ' + e.message, e);
     }
   }
 
@@ -526,6 +526,7 @@ export class Game {
   _menuFrame(dt) {
     // slow pan down an empty corridor, like a tape left running
     const m = this.menuCam;
+    if (!m) return;
     m.t += dt;
     const p = this.player;
     p.pos.x = 2 + (m.t * 0.4) % 26;
