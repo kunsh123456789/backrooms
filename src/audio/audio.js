@@ -30,7 +30,11 @@ export class AudioEngine {
   startContext() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AC({ latencyHint: 'interactive' });
+      try {
+        this.ctx = new AC({ latencyHint: 'interactive', sampleRate: S.SR });
+      } catch (e) {
+        this.ctx = new AC({ latencyHint: 'interactive' });
+      }
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
@@ -285,15 +289,25 @@ export class AudioEngine {
 
   // ---------- reverb ----------
   setReverbProfile({ small = 0.5, medium = 1.6, large = 4.5, damp = 6000, dampEnd = 1200, metallic = 0, wet = 1 } = {}) {
-    if (!this.ready) return;
+    if (!this.ctx || !this.revs) return;
     const sizes = [small, medium, large];
     this.revWet = wet;
+    const rate = this.ctx.sampleRate;
     for (let i = 0; i < 3; i++) {
-      const [l, r] = S.impulse(sizes[i] * 1.3 + 0.2, { decay: sizes[i], pre: 0.004 + i * 0.012, damp, dampEnd, metallic, seed: 40 + i });
-      const b = this.ctx.createBuffer(2, l.length, S.SR);
-      b.copyToChannel(l, 0);
-      b.copyToChannel(r, 1);
-      this.revs[i].conv.buffer = b;
+      try {
+        let [l, r] = S.impulse(sizes[i] * 1.3 + 0.2, { decay: sizes[i], pre: 0.004 + i * 0.012, damp, dampEnd, metallic, seed: 40 + i });
+        if (rate !== S.SR) {
+          l = resample(l, S.SR, rate);
+          r = resample(r, S.SR, rate);
+        }
+        const b = this.ctx.createBuffer(2, l.length, rate);
+        b.copyToChannel(l, 0);
+        b.copyToChannel(r, 1);
+        this.revs[i].conv.buffer = b;
+      } catch (e) {
+        console.warn('reverb disabled:', e);
+        this.revs[i].send.gain.value = 0;
+      }
     }
   }
 
@@ -709,4 +723,16 @@ export class AudioEngine {
     if (!this.ready) return;
     this.muffle.frequency.setTargetAtTime(freq, this.now, time / 3);
   }
+}
+
+/** Linear resample of a mono signal from one sample rate to another. */
+function resample(a, from, to) {
+  const n = Math.floor((a.length * to) / from);
+  const out = new Float32Array(n);
+  const k = from / to;
+  for (let i = 0; i < n; i++) {
+    const x = i * k, i0 = Math.floor(x), f = x - i0;
+    out[i] = (a[i0] || 0) * (1 - f) + (a[i0 + 1] || 0) * f;
+  }
+  return out;
 }
