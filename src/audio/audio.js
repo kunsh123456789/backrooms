@@ -26,13 +26,21 @@ export class AudioEngine {
     this.listenerPos = new THREE.Vector3();
   }
 
+  /** Create/resume the AudioContext. Call from inside a click. */
+  startContext() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC({ latencyHint: 'interactive' });
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  }
+
   init() {
-    if (this.ctx) {
+    if (this.ready) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return;
     }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AC({ latencyHint: 'interactive' });
+    this.startContext();
     const ctx = this.ctx;
     this.master = ctx.createGain();
     this.master.gain.value = 0.8;

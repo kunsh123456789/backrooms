@@ -91,6 +91,27 @@ export class UI {
   }
 
   // ---------- boot / menu ----------
+  showLoading(text) {
+    if (!this.loadingEl) {
+      this.loadingEl = el('div', 'boot osd', '');
+      this.root.appendChild(this.loadingEl);
+    }
+    this.loadingEl.innerHTML = `<div class="big blink">${text}</div><div class="small">this can take a few seconds</div>`;
+    this.loadingEl.style.display = 'flex';
+  }
+  hideLoading() {
+    if (this.loadingEl) this.loadingEl.style.display = 'none';
+  }
+  /** Errors are shown on screen, never a silent black screen. */
+  showError(text) {
+    if (!this.errorEl) {
+      this.errorEl = el('div', 'error-box osd');
+      this.root.appendChild(this.errorEl);
+    }
+    this.errorEl.textContent = 'TAPE ERROR · ' + text;
+    this.errorEl.style.display = 'block';
+  }
+
   showBoot() {
     const b = el('div', 'boot osd interactive', `<div class="big blink">▶ INSERT TAPE</div><div class="small">click to play · headphones recommended</div>`);
     b.addEventListener('click', () => {

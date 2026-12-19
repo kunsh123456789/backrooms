@@ -83,15 +83,42 @@ export class Game {
   }
 
   start() {
+    window.addEventListener('error', (e) => this.ui.showError('Something broke: ' + (e.message || e.error)));
+    window.addEventListener('unhandledrejection', (e) => console.warn('unhandled', e.reason));
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.ui.showError('The graphics driver reset (WebGL context lost). Reload the page to continue.');
+    });
     this.ui.showBoot();
     this.renderer.setAnimationLoop(() => this._frame());
   }
 
   /** First user gesture: start audio and go to the menu. */
   boot() {
-    this.audio.init();
-    this.audio.setVolume(this.settings.get('volume'));
-    this.goMenu();
+    this.ui.showLoading('LOADING TAPE…');
+    // start the audio context inside the click (browsers require a gesture)
+    try {
+      this.audio.startContext();
+    } catch (e) {
+      this.ui.showError('Audio could not start: ' + e.message);
+    }
+    // let the loading text paint before the heavy setup work
+    setTimeout(() => {
+      try {
+        this.audio.init();
+        this.audio.setVolume(this.settings.get('volume'));
+      } catch (e) {
+        console.error(e);
+        this.ui.showError('Audio setup failed (the game will run silent): ' + e.message);
+      }
+      try {
+        this.goMenu();
+      } catch (e) {
+        console.error(e);
+        this.ui.showError('The tape would not load: ' + e.message);
+      }
+      this.ui.hideLoading();
+    }, 60);
   }
 
   _resize() {
@@ -144,7 +171,8 @@ export class Game {
     this.player.speedMul = level.config.speedMul ?? 1;
     this.player.staminaMul = level.config.staminaMul ?? 1;
     this._applyLevelConfig(level.config);
-    this.world.update(sp.x, sp.z, true);
+    if (menu) this.world.update(sp.x, sp.z); // builds the nearest chunk now, the rest over the next frames
+    else this.world.update(sp.x, sp.z, true);
     this.post.snap = true;
     this.director.reset(level);
     if (level.onEnter) level.onEnter(this);
@@ -455,6 +483,16 @@ export class Game {
   // ---------------- main loop ----------------
 
   _frame() {
+    try {
+      this._frameInner();
+    } catch (e) {
+      console.error(e);
+      this._frameErrors = (this._frameErrors || 0) + 1;
+      if (this._frameErrors === 1 || this._frameErrors % 300 === 0) this.ui.showError('Something broke: ' + e.message);
+    }
+  }
+
+  _frameInner() {
     let dt = Math.min(this.clock.getDelta(), 0.05);
     this.time += dt;
     G.uTime.value = this.time;

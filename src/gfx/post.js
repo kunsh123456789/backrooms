@@ -114,7 +114,7 @@ void main(){
 
   float ad = texture(tAdapt, vec2(0.5)).r;
   float ex = uKey / clamp(ad, 0.04, 3.0);
-  ex = mix(ex, uKey, uFixedExposure);
+  ex = mix(ex, 1.0, uFixedExposure);
   float gain = clamp(ex / uKey, 0.5, 6.0);
 
   // chromatic aberration grows toward the edges
@@ -188,8 +188,12 @@ export class Post {
     this.quad.frustumCulled = false;
     this.quadScene.add(this.quad);
 
-    const hf = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.rtScene = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true });
+    // HDR render targets need a float-renderable format; fall back to 8-bit (with fixed exposure) if missing
+    const ext = renderer.extensions;
+    this.hdr = !!(ext.has('EXT_color_buffer_float') || ext.has('EXT_color_buffer_half_float'));
+    const FT = this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    const hf = { type: FT, depthBuffer: false };
+    this.rtScene = new THREE.WebGLRenderTarget(4, 4, { type: FT, depthBuffer: true });
     this.rtLum = new THREE.WebGLRenderTarget(64, 64, { ...hf, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.rtAdapt = [new THREE.WebGLRenderTarget(1, 1, { ...hf, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), new THREE.WebGLRenderTarget(1, 1, { ...hf, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })];
     this.rtB = [new THREE.WebGLRenderTarget(4, 4, hf), new THREE.WebGLRenderTarget(4, 4, hf), new THREE.WebGLRenderTarget(4, 4, hf), new THREE.WebGLRenderTarget(4, 4, hf)];
@@ -230,7 +234,7 @@ export class Post {
       uNoise: { value: 0 },
       uSoft: { value: 1.0 },
       uDistortion: { value: 0.12 },
-      uFixedExposure: { value: 0 },
+      uFixedExposure: { value: this.hdr ? 0 : 1 },
     };
     this.mComp = pass(COMP_FS, this.u);
     this.bloomEnabled = true;
